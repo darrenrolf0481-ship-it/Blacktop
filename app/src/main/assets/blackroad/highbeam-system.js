@@ -195,30 +195,11 @@
       opacity: 0
     });
 
-    // Tall eerie highway shadow figure (coat + head + pointing arm)
-    var coat = new T.Mesh(cone, coreMat);
-    coat.scale.set(0.55, 1.9, 0.42);
-    coat.position.set(0, 0.95, 0);
-    var auraCoat = new T.Mesh(cone, shadeMat);
-    auraCoat.scale.set(0.66, 2.05, 0.52);
-    auraCoat.position.set(0, 0.98, 0);
-    var head = new T.Mesh(ball, coreMat);
-    head.scale.set(0.22, 0.26, 0.22);
-    head.position.set(0, 2.05, 0);
-    var eyeL = new T.Mesh(ball, eyeMat);
-    eyeL.scale.set(0.04, 0.032, 0.032);
-    eyeL.position.set(-0.075, 2.07, 0.19);
-    var eyeR = eyeL.clone();
-    eyeR.position.x = 0.075;
-
-    var pointArm = new T.Mesh(cube, shadeMat);
-    pointArm.scale.set(0.11, 0.82, 0.11);
-    pointArm.position.set(0.36, 1.62, 0.25);
-    pointArm.rotation.set(1.15, 0, -0.35);
-
+    var figure = new T.Group();
+    figure.scale.setScalar(1.23);
+    Characters.shadow(figure, coreMat, true, eyeMat, shadeMat);
+    grp.add(figure);
     var halo = glow(grp, 0, 1.45, 0, 3.2, 4.6, '#7dfcff', 0);
-
-    grp.add(coat, auraCoat, head, eyeL, eyeR, pointArm);
     scene.add(grp);
 
     phantoms.push({
@@ -237,7 +218,11 @@
   }
 
   function removePhantom(ph) {
-    try { scene.remove(ph.grp); } catch (_) {}
+    scene.remove(ph.grp);
+    ph.shadeMat.dispose();
+    ph.coreMat.dispose();
+    ph.eyeMat.dispose();
+    ph.halo.material.dispose();
   }
 
   // Check if world point (tx, tz) lies within the coupe's forward high-beam cone

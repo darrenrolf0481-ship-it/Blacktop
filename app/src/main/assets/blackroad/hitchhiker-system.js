@@ -140,7 +140,7 @@
   var cabinLight = null;
   var cabinHead = null;
   var cabinGlow = null;
-  var cabinMats = [];
+  var cabinPassenger = null;
 
   // Cached DOM references
   var promptEl = null;
@@ -202,111 +202,13 @@
 
   // --- Build 3D Roadside Hitchhiker Model ---
   function buildHitchhikerMesh(profile) {
-    var root = new T.Group();
-    var bodyMat = new T.MeshStandardMaterial({
-      color: profile.coatColor,
-      emissive: profile.color,
-      emissiveIntensity: 0.34,
-      transparent: true,
-      opacity: 0.82,
-      roughness: 0.7
-    });
-    var headMat = new T.MeshStandardMaterial({
-      color: '#dce8f2',
-      emissive: profile.color,
-      emissiveIntensity: 0.28,
-      transparent: true,
-      opacity: 0.88,
-      roughness: 0.55
-    });
-    var eyeMat = new T.MeshBasicMaterial({
-      color: profile.alignment === 'malevolent' ? '#ff3b4a' : '#e8ffff'
-    });
-
-    // Lower silhouette (coat / dress)
-    var skirt = new T.Mesh(cone, bodyMat);
-    skirt.scale.set(0.42, 1.15, 0.32);
-    skirt.position.set(0, 0.62, 0);
-    root.add(skirt);
-
-    // Torso
-    var torso = new T.Mesh(cube, bodyMat);
-    torso.scale.set(0.42, 0.56, 0.24);
-    torso.position.set(0, 1.24, 0);
-    root.add(torso);
-
-    // Head group (turns toward approaching coupe)
-    var headGrp = new T.Group();
-    headGrp.position.set(0, 1.66, 0);
-    var head = new T.Mesh(ball, headMat);
-    head.scale.set(0.16, 0.19, 0.16);
-    headGrp.add(head);
-
-    // Glowing eerie eyes facing +Z
-    var eyeL = new T.Mesh(ball, eyeMat);
-    eyeL.scale.set(0.028, 0.024, 0.024);
-    eyeL.position.set(-0.055, 0.02, 0.135);
-    var eyeR = eyeL.clone();
-    eyeR.position.x = 0.055;
-    headGrp.add(eyeL, eyeR);
-
-    // Persona props
-    if (profile.prop === 'hat') {
-      var hatMat = new T.MeshStandardMaterial({ color: '#110d16', roughness: 0.8 });
-      var brim = new T.Mesh(cyl, hatMat);
-      brim.scale.set(0.32, 0.03, 0.32);
-      brim.position.set(0, 0.13, 0);
-      var crown = new T.Mesh(cyl, hatMat);
-      crown.scale.set(0.16, 0.19, 0.16);
-      crown.position.set(0, 0.23, 0);
-      headGrp.add(brim, crown);
-    } else if (profile.prop === 'veil') {
-      var veilMat = additive('#c7f8ff', 0.32);
-      var veil = new T.Mesh(cone, veilMat);
-      veil.scale.set(0.28, 0.45, 0.28);
-      veil.position.set(0, -0.02, -0.06);
-      headGrp.add(veil);
-    } else if (profile.prop === 'lantern') {
-      var hood = new T.Mesh(cone, bodyMat);
-      hood.scale.set(0.22, 0.24, 0.22);
-      hood.position.set(0, 0.12, -0.02);
-      headGrp.add(hood);
-    }
-    root.add(headGrp);
-
-    // Left arm (holding prop or resting)
-    var leftArm = new T.Group();
-    leftArm.position.set(-0.26, 1.44, 0);
-    var laMesh = new T.Mesh(cube, bodyMat);
-    laMesh.scale.set(0.11, 0.56, 0.11);
-    laMesh.position.set(0, -0.26, 0);
-    leftArm.add(laMesh);
+    var rig = Characters.hitchhiker(profile);
+    var root = rig.root;
     var propGlow = null;
-    if (profile.prop === 'lantern') {
-      var lan = new T.Mesh(cyl, new T.MeshBasicMaterial({ color: '#7dfcff' }));
-      lan.scale.set(0.08, 0.18, 0.08);
-      lan.position.set(0, -0.58, 0.08);
-      leftArm.add(lan);
-      propGlow = glow(leftArm, 0, -0.58, 0.08, 1.4, 1.4, '#6bb8ff', 0.6);
-    } else if (profile.prop === 'sparks') {
-      propGlow = glow(leftArm, 0, -0.52, 0.05, 1.2, 1.2, '#ff8942', 0.55);
-    } else if (profile.prop === 'key') {
-      propGlow = glow(leftArm, 0, -0.52, 0.06, 1.1, 1.1, '#d6b4ff', 0.52);
+    if (['key', 'lantern', 'sparks'].includes(profile.prop)) {
+      var y = profile.prop === 'sparks' ? -0.65 : -0.83;
+      propGlow = glow(rig.propArm, 0, y, 0.1, 1.2, 1.2, profile.color, 0.55);
     }
-    root.add(leftArm);
-
-    // Right arm — animated outstretched hitchhiking thumb arm!
-    var hitchArm = new T.Group();
-    hitchArm.position.set(0.25, 1.44, 0.03);
-    var raMesh = new T.Mesh(cube, bodyMat);
-    raMesh.scale.set(0.11, 0.54, 0.11);
-    raMesh.position.set(0, -0.22, 0);
-    var thumb = new T.Mesh(cube, headMat);
-    thumb.scale.set(0.055, 0.12, 0.055);
-    thumb.position.set(0, -0.46, 0.06);
-    hitchArm.add(raMesh, thumb);
-    hitchArm.rotation.set(-0.95, 0, 0.52);
-    root.add(hitchArm);
 
     // Spectral aura ring on the shoulder gravel + misty glow beacon
     var ringMat = additive(profile.color, 0.42);
@@ -319,13 +221,13 @@
 
     return {
       root: root,
-      headGrp: headGrp,
-      hitchArm: hitchArm,
+      headGrp: rig.headGrp,
+      hitchArm: rig.hitchArm,
       ringMesh: ringMesh,
       ringMat: ringMat,
       mistGlow: mistGlow,
       propGlow: propGlow,
-      mats: [bodyMat, headMat]
+      material: rig.material
     };
   }
 
@@ -336,47 +238,12 @@
     // Passenger seat inside the Nightfall coupe (right of driver)
     cabinRig.position.set(0.42, 0.62, 0.16);
 
-    var coatMat = new T.MeshStandardMaterial({
-      color: '#bfe8ff',
-      emissive: '#7dfcff',
-      emissiveIntensity: 0.65,
-      transparent: true,
-      opacity: 0.62,
-      roughness: 0.5
-    });
-    var headMat = new T.MeshStandardMaterial({
-      color: '#e6f6ff',
-      emissive: '#7dfcff',
-      emissiveIntensity: 0.55,
-      transparent: true,
-      opacity: 0.72,
-      roughness: 0.4
-    });
-    cabinMats = [coatMat, headMat];
-
-    var torso = new T.Mesh(cone, coatMat);
-    torso.scale.set(0.28, 0.58, 0.24);
-    torso.position.set(0, 0.26, 0);
-    cabinRig.add(torso);
-
-    cabinHead = new T.Group();
-    cabinHead.position.set(0, 0.64, -0.02);
-    var hSphere = new T.Mesh(ball, headMat);
-    hSphere.scale.set(0.13, 0.15, 0.13);
-    cabinHead.add(hSphere);
-
-    var eyeM = new T.MeshBasicMaterial({ color: '#ffffff' });
-    var e1 = new T.Mesh(ball, eyeM);
-    e1.scale.set(0.02, 0.018, 0.018);
-    e1.position.set(-0.045, 0.01, -0.11);
-    var e2 = e1.clone();
-    e2.position.x = 0.045;
-    cabinHead.add(e1, e2);
-    cabinRig.add(cabinHead);
+    // The cabin faces -Z. Keep the same face, clothing and headwear after pickup.
+    cabinRig.rotation.y = Math.PI;
 
     cabinGlow = glow(cabinRig, 0, 0.48, 0, 1.3, 1.5, '#7dfcff', 0.35);
     cabinLight = new T.PointLight(0x7dfcff, 0, 3.2, 2);
-    cabinLight.position.set(0.32, 1.28, -0.05);
+    cabinLight.position.set(0.25, 1.31, -0.24);
 
     chassis.add(cabinRig);
     chassis.add(cabinLight);
@@ -386,6 +253,12 @@
   function applyCabinTheme(profile) {
     ensureCabinRig();
     if (!cabinRig) return;
+    if (cabinPassenger) {
+      cabinRig.remove(cabinPassenger.root);
+      cabinPassenger.material.dispose();
+      cabinPassenger = null;
+      cabinHead = null;
+    }
     if (!profile) {
       cabinRig.visible = false;
       if (cabinLight) cabinLight.intensity = 0;
@@ -393,10 +266,13 @@
     }
     cabinRig.visible = true;
     var col = new T.Color(profile.color);
-    for (var i = 0; i < cabinMats.length; i++) {
-      cabinMats[i].emissive.copy(col);
-      cabinMats[i].color.set(i === 0 ? profile.coatColor : '#eef6ff');
-    }
+    cabinPassenger = Characters.hitchhiker(profile, true);
+    cabinPassenger.material.opacity = 0.87;
+    // Fit the bust and tallest hood between the dashboard and the low roof.
+    cabinPassenger.root.scale.setScalar(0.65);
+    cabinPassenger.root.position.set(0, -0.47, -0.08);
+    cabinHead = cabinPassenger.headGrp;
+    cabinRig.add(cabinPassenger.root);
     if (cabinGlow) cabinGlow.material.color.copy(col);
     if (cabinLight) {
       cabinLight.color.copy(col);
@@ -495,6 +371,11 @@
     if (!entry) return;
     try {
       scene.remove(entry.rig.root);
+      entry.rig.material.dispose();
+      entry.rig.ringMesh.geometry.dispose();
+      entry.rig.ringMat.dispose();
+      entry.rig.mistGlow.material.dispose();
+      if (entry.rig.propGlow) entry.rig.propGlow.material.dispose();
     } catch (_) {}
   }
 
@@ -814,7 +695,7 @@
 
       // Flickering ghostly translucency
       var ghostAlpha = 0.72 + Math.sin(time * 11 + i * 3) * 0.1;
-      for (var m = 0; m < rig.mats.length; m++) rig.mats[m].opacity = ghostAlpha;
+      rig.material.opacity = ghostAlpha;
 
       // Turn head toward approaching player & wave thumb arm higher when headlights sweep near
       var angleToPlayer = Math.atan2(s.x - h.x, s.z - h.z);
@@ -854,10 +735,10 @@
       // Animate 3D passenger silhouette in the right cabin seat
       if (cabinRig) {
         cabinRig.visible = true;
-        cabinRig.position.y = 0.62 + Math.sin(time * 2.8) * 0.025;
+        cabinRig.position.y = 0.62 + Math.sin(time * 2.8) * 0.012;
         if (cabinHead) {
           // Periodically turns head to stare at the driver in Dashboard Cam!
-          var stare = Math.sin(time * 0.7) > 0.25 ? -0.78 : -0.18;
+          var stare = Math.sin(time * 0.7) > 0.25 ? 0.78 : 0.18;
           cabinHead.rotation.y += (stare - cabinHead.rotation.y) * Math.min(1, dt * 3.5);
         }
         if (cabinLight) {
