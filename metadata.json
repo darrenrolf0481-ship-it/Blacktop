@@ -1,0 +1,6 @@
+{
+  "name": "Blacktop",
+  "description": "3D supernatural open-world driving and mystery game set on the Devil's Highway in Hollow County.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
