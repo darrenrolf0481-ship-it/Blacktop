@@ -23,8 +23,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AutoFixHigh
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Explore
@@ -33,6 +35,7 @@ import androidx.compose.material.icons.rounded.FolderSpecial
 import androidx.compose.material.icons.rounded.FormatPaint
 import androidx.compose.material.icons.rounded.Gamepad
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Highlight
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -93,6 +96,9 @@ fun FieldConsoleSheet(
     onPrevStation: () -> Unit,
     onNextStation: () -> Unit,
     onPlayVoiceClip: () -> Unit,
+    onSummonHitchhiker: () -> Unit,
+    onOpenDiagnostics: () -> Unit,
+    onToggleHighBeams: () -> Unit,
     onOpenGamePanel: (String) -> Unit,
     onSoundChanged: (Boolean) -> Unit,
     onHapticsChanged: (Boolean) -> Unit,
@@ -183,6 +189,29 @@ fun FieldConsoleSheet(
                 onPlayVoiceClip = onPlayVoiceClip,
                 onOpenTuner = onOpenRadio
             )
+
+            // Paranormal Hitchhikers status & quick encounter trigger
+            if (!uiState.summary.onTitle) {
+                HitchhikerEncountersCard(
+                    activePassenger = uiState.summary.activePassenger,
+                    passengerDest = uiState.summary.passengerDest,
+                    passengerHostile = uiState.summary.passengerHostile,
+                    completedRides = uiState.summary.hitchCount + uiState.summary.hitchBanish,
+                    onSummonHitchhiker = onSummonHitchhiker
+                )
+                EngineDiagnosticsCard(
+                    engineHealth = uiState.summary.engineHealth,
+                    faultCount = uiState.summary.faultCount,
+                    primaryFault = uiState.summary.primaryFault,
+                    onOpenDiagnostics = onOpenDiagnostics
+                )
+                HighBeamControlCard(
+                    highBeamsOn = uiState.summary.highBeamsOn,
+                    markersFound = uiState.summary.markersFound,
+                    markersTotal = uiState.summary.markersTotal,
+                    onToggleHighBeams = onToggleHighBeams
+                )
+            }
 
             // Quick game actions (Cases, Atlas, Journal, Camera)
             if (!uiState.summary.onTitle) {
@@ -371,6 +400,21 @@ fun FieldConsoleSheet(
                                 icon = Icons.Rounded.Radio,
                                 title = stringResource(R.string.control_radio_title),
                                 desc = stringResource(R.string.control_radio_desc)
+                            )
+                            ControlHintRow(
+                                icon = Icons.Rounded.DirectionsWalk,
+                                title = stringResource(R.string.control_hitch_title),
+                                desc = stringResource(R.string.control_hitch_desc)
+                            )
+                            ControlHintRow(
+                                icon = Icons.Rounded.Build,
+                                title = stringResource(R.string.control_diag_title),
+                                desc = stringResource(R.string.control_diag_desc)
+                            )
+                            ControlHintRow(
+                                icon = Icons.Rounded.Highlight,
+                                title = stringResource(R.string.control_beam_title),
+                                desc = stringResource(R.string.control_beam_desc)
                             )
                         }
                     }
@@ -721,6 +765,252 @@ private fun ParanormalRadioDeckCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HitchhikerEncountersCard(
+    activePassenger: String,
+    passengerDest: String,
+    passengerHostile: Boolean,
+    completedRides: Int,
+    onSummonHitchhiker: () -> Unit
+) {
+    val hasPassenger = activePassenger.isNotBlank()
+    val accentColor = when {
+        hasPassenger && passengerHostile -> MaterialTheme.colorScheme.error
+        hasPassenger -> MaterialTheme.colorScheme.secondary
+        else -> MaterialTheme.colorScheme.tertiary
+    }
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.48f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(accentColor.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.DirectionsWalk,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.hitch_card_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = when {
+                        hasPassenger && passengerHostile -> stringResource(
+                            R.string.hitch_card_hostile,
+                            activePassenger,
+                            passengerDest
+                        )
+                        hasPassenger -> stringResource(
+                            R.string.hitch_card_riding,
+                            activePassenger,
+                            passengerDest
+                        )
+                        else -> stringResource(R.string.hitch_card_empty, completedRides)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = accentColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (!hasPassenger) {
+                FilledTonalButton(
+                    onClick = onSummonHitchhiker,
+                    modifier = Modifier
+                        .height(48.dp)
+                        .testTag("summon_hitchhiker_button"),
+                    shape = MaterialTheme.shapes.small,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                ) {
+                    Text(
+                        text = stringResource(R.string.hitch_summon_cta),
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EngineDiagnosticsCard(
+    engineHealth: Int,
+    faultCount: Int,
+    primaryFault: String,
+    onOpenDiagnostics: () -> Unit
+) {
+    val accentColor = when {
+        faultCount >= 2 -> MaterialTheme.colorScheme.error
+        faultCount == 1 -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.secondary
+    }
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.5f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(accentColor.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Build,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.diag_card_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (faultCount > 0) {
+                        stringResource(R.string.diag_card_fault, faultCount, engineHealth, primaryFault)
+                    } else {
+                        stringResource(R.string.diag_card_ok, engineHealth)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = accentColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            FilledTonalButton(
+                onClick = onOpenDiagnostics,
+                modifier = Modifier
+                    .height(48.dp)
+                    .testTag("open_diagnostics_button"),
+                shape = MaterialTheme.shapes.small,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = accentColor.copy(alpha = 0.2f),
+                    contentColor = accentColor
+                )
+            ) {
+                Text(
+                    text = stringResource(R.string.diag_card_cta),
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HighBeamControlCard(
+    highBeamsOn: Boolean,
+    markersFound: Int,
+    markersTotal: Int,
+    onToggleHighBeams: () -> Unit
+) {
+    val accentColor = if (highBeamsOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, accentColor.copy(alpha = if (highBeamsOn) 0.65f else 0.35f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(accentColor.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Highlight,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.beam_card_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = stringResource(
+                        R.string.beam_card_status,
+                        stringResource(if (highBeamsOn) R.string.beam_state_on else R.string.beam_state_off),
+                        markersFound,
+                        markersTotal
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = accentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            FilledTonalButton(
+                onClick = onToggleHighBeams,
+                modifier = Modifier
+                    .height(48.dp)
+                    .testTag("toggle_high_beams_button"),
+                shape = MaterialTheme.shapes.small,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = if (highBeamsOn) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = if (highBeamsOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface
+                )
+            ) {
+                Text(
+                    text = stringResource(R.string.beam_toggle_cta),
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1
+                )
             }
         }
     }

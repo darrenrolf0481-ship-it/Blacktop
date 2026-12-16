@@ -21,7 +21,7 @@ button:active{transform:translateY(0)}
 #case br{display:none}
 #nav{position:absolute;right:3%;top:3.4%;display:flex;gap:6px}
 #nav button{padding:10px 13px}#nav .sm{display:none}@media(max-width:480px){#nav .lg{display:none}#nav .sm{display:inline}}
-#radar{position:absolute;right:3%;top:calc(3.4% + 50px);width:148px;height:148px;border-radius:50%;border:1px solid rgba(255,214,170,.42);background:#08101f;box-shadow:0 0 0 4px rgba(7,11,24,.5),0 0 0 5px rgba(255,214,170,.1),0 12px 40px rgba(0,0,0,.55),inset 0 0 30px rgba(0,0,0,.6);filter:saturate(1.05)}
+#radar{position:absolute;right:3%;top:calc(3.4% + 50px);width:148px;height:148px;border-radius:50%;border:1px solid rgba(255,214,170,.42);background:#08101f;box-shadow:0 0 0 4px rgba(7,11,24,.5),0 0 0 5px rgba(255,214,170,.1),0 12px 40px rgba(0,0,0,.55),inset 0 0 30px rgba(0,0,0,.6);filter:saturate(1.05);pointer-events:auto;cursor:pointer;transition:box-shadow .25s,border-color .25s}
 #stats{position:absolute;bottom:4.6%;left:3%;min-width:270px;padding:11px 66px 10px 14px;border:1px solid rgba(255,224,190,.15);border-radius:11px;background:linear-gradient(150deg,rgba(13,19,36,.7),rgba(8,12,24,.55));backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.05);font:700 11px/1.3 var(--mono);letter-spacing:1.2px}
 #stats:before{content:"NIGHTFALL / DRIVER";display:block;font:700 8px/1 var(--mono);letter-spacing:2.2px;color:#8f9bb5;margin-bottom:5px}
 #rank{color:#ffe9d3}
@@ -317,6 +317,249 @@ button.gold:hover{background:linear-gradient(100deg,#ffe1b0,#ffc27a);color:#1a13
 .r-acts{display:grid;grid-template-columns:1fr 1.35fr;gap:8px}
 .r-acts button{padding:12px 10px;font-size:9.5px;letter-spacing:1.3px;text-align:center}
 #r-power.off{opacity:.65}
+/* Interactive Spectral Waveform Visualizer in Radio Tuner & HUD Pill */
+#freq-mini-viz{width:38px;height:12px;display:block;flex-shrink:0;margin-left:2px;opacity:.95}
+@media(pointer:coarse),(max-width:850px){
+ #freq-mini-viz{width:30px;height:11px}
+}
+.r-viz-wrap{
+ border:1px solid rgba(125,252,255,.24);border-radius:12px;overflow:hidden;
+ background:linear-gradient(180deg,rgba(5,10,22,.96),rgba(8,14,28,.94));
+ box-shadow:inset 0 0 22px rgba(0,0,0,.65),0 6px 20px rgba(0,0,0,.38);
+ display:flex;flex-direction:column;
+}
+.r-viz-top{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ padding:7px 9px;background:rgba(10,18,34,.88);border-bottom:1px solid rgba(125,252,255,.14);
+}
+.r-viz-meta{display:flex;align-items:center;gap:7px;min-width:0;overflow:hidden}
+.r-viz-badge{
+ font:900 8px/1 var(--mono);letter-spacing:1.4px;padding:4px 7px;border-radius:5px;flex-shrink:0;
+ color:#ffd39a;background:rgba(255,190,120,.14);border:1px solid rgba(255,202,133,.36);
+}
+.r-viz-badge.voice{color:#7dfcff;background:rgba(125,252,255,.16);border-color:rgba(125,252,255,.6);box-shadow:0 0 10px rgba(125,252,255,.28)}
+.r-viz-badge.surge{color:#ffd2d5;background:rgba(255,75,85,.22);border-color:rgba(255,85,95,.7)}
+.r-viz-badge.sweep{color:#e6dcff;background:rgba(187,170,255,.18);border-color:rgba(187,170,255,.55)}
+.r-viz-badge.off{color:#8c98b0;background:rgba(140,152,176,.1);border-color:rgba(140,152,176,.24)}
+.r-viz-hz{
+ font:700 8.5px/1 var(--mono);letter-spacing:1px;color:#b8cbe0;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.r-viz-modes{display:flex;gap:4px;flex-shrink:0}
+.r-vmode{
+ padding:8px 9px;min-height:36px;font:700 8px/1 var(--mono);letter-spacing:1px;
+ border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,222,185,.16);
+ color:#9fb0cc;box-shadow:none;backdrop-filter:none;
+}
+.r-vmode.on{color:#7dfcff;border-color:rgba(125,252,255,.65);background:rgba(125,252,255,.15)}
+.r-card .r-viz-canvas{
+ display:block;width:100%;height:108px;cursor:ew-resize;touch-action:none;
+}
+.r-viz-foot{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ padding:5px 9px;background:rgba(6,11,22,.9);border-top:1px solid rgba(125,252,255,.12);
+ font:700 7.5px/1.2 var(--mono);letter-spacing:1.1px;color:#8fa3c2;
+}
+#r-viz-db{color:#7dfcff;flex-shrink:0}
+/* Spectral Anomaly Radar Frequency Indicator & Pulse Animations */
+#radar.emf-trace{border-color:rgba(94,255,251,.68);animation:radarPulseCyan 2.2s ease-in-out infinite}
+#radar.emf-surge{border-color:rgba(255,180,94,.78);animation:radarPulseAmber 1.35s ease-in-out infinite}
+#radar.emf-critical{border-color:rgba(255,75,85,.92);animation:radarPulseRed .72s ease-in-out infinite}
+@keyframes radarPulseCyan{
+ 0%,100%{box-shadow:0 0 0 4px rgba(7,11,24,.5),0 0 12px rgba(94,255,251,.22),0 12px 40px rgba(0,0,0,.55)}
+ 50%{box-shadow:0 0 0 5px rgba(94,255,251,.22),0 0 26px rgba(94,255,251,.52),0 12px 40px rgba(0,0,0,.55)}
+}
+@keyframes radarPulseAmber{
+ 0%,100%{box-shadow:0 0 0 4px rgba(7,11,24,.5),0 0 14px rgba(255,180,94,.30),0 12px 40px rgba(0,0,0,.55)}
+ 50%{box-shadow:0 0 0 6px rgba(255,180,94,.26),0 0 30px rgba(255,180,94,.62),0 12px 40px rgba(0,0,0,.55)}
+}
+@keyframes radarPulseRed{
+ 0%,100%{box-shadow:0 0 0 4px rgba(255,50,60,.22),0 0 16px rgba(255,75,85,.45),0 12px 40px rgba(0,0,0,.55)}
+ 50%{box-shadow:0 0 0 7px rgba(255,75,85,.38),0 0 34px rgba(255,75,85,.82),0 12px 40px rgba(0,0,0,.55)}
+}
+#radar-emf{
+ position:absolute;right:3%;top:calc(3.4% + 204px);
+ display:flex;align-items:center;gap:6px;
+ font:700 8.5px/1 var(--mono);letter-spacing:1.4px;color:#bdf9ff;
+ background:rgba(7,12,26,.78);border:1px solid rgba(124,230,235,.28);
+ padding:5px 10px;border-radius:99px;backdrop-filter:blur(8px);
+ box-shadow:0 6px 18px rgba(0,0,0,.38);pointer-events:none;
+ transition:border-color .2s,color .2s;
+}
+#radar-emf i{width:6px;height:6px;border-radius:50%;background:#5efffb;box-shadow:0 0 8px #5efffb}
+#radar-emf.hot{border-color:rgba(255,95,100,.58);color:#ffd5cf}
+#freq{top:calc(3.4% + 234px)}
+@media(pointer:coarse),(max-width:850px){
+ #radar-emf{top:calc(3.4% + 146px);right:3%;font-size:7.5px;padding:4px 8px;letter-spacing:1px}
+ #freq{top:calc(3.4% + 174px)}
+ #danger{top:calc(3.4% + 208px)}
+}
+@media(max-height:520px){
+ #radar-emf{top:calc(3.4% + 124px);font-size:7px;padding:3px 7px}
+}
+/* Paranormal Hitchhiker Encounter Prompt, Passenger Pill & Whisper Subtitles */
+#hitch-prompt{
+ position:absolute;left:50%;bottom:calc(12.5% + 50px);transform:translate(-50%,10px);
+ width:min(90vw,360px);padding:11px 13px;border-radius:12px;
+ background:linear-gradient(160deg,rgba(15,19,38,.95),rgba(8,11,24,.96));
+ border:1px solid rgba(199,158,255,.45);border-left:3px solid #c79eff;
+ box-shadow:0 14px 40px rgba(0,0,0,.68),0 0 24px rgba(199,158,255,.16);
+ backdrop-filter:blur(12px);pointer-events:none;opacity:0;visibility:hidden;
+ transition:opacity .24s,transform .24s,visibility .24s;display:flex;flex-direction:column;gap:9px;z-index:5;
+}
+#hitch-prompt.open{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0)}
+.hp-head{display:flex;align-items:center;gap:9px}
+#hp-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;background:#c79eff;box-shadow:0 0 10px #c79eff}
+.hp-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hp-meta b{font:700 10.5px/1.2 var(--mono);letter-spacing:1.1px;color:#fff4e2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hp-meta small{font:700 8.5px/1.2 var(--mono);letter-spacing:1.3px;color:#b7c5df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hp-btns{display:grid;grid-template-columns:1.35fr 1fr;gap:7px}
+.hp-btns button{min-height:42px;padding:10px 8px;font-size:9.5px;letter-spacing:1.4px;text-align:center}
+#hitch-hud{
+ position:absolute;left:3%;top:calc(3.4% + 148px);max-width:min(62vw,310px);
+ padding:8px 10px;border-radius:11px;
+ background:linear-gradient(155deg,rgba(14,18,36,.9),rgba(8,11,24,.88));
+ border:1px solid rgba(199,158,255,.42);backdrop-filter:blur(10px);
+ box-shadow:0 10px 28px rgba(0,0,0,.5);pointer-events:none;opacity:0;visibility:hidden;
+ transform:translateY(-6px);transition:opacity .24s,transform .24s,visibility .24s,border-color .24s;z-index:4;
+}
+#hitch-hud.open{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0)}
+#hitch-hud.hostile{border-color:rgba(255,75,85,.82);box-shadow:0 10px 30px rgba(255,50,60,.26)}
+.hh-row{display:flex;align-items:center;gap:8px}
+#hh-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;background:#c79eff}
+.hh-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hh-info b{font:700 9px/1.2 var(--mono);letter-spacing:1px;color:#fff2de;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hh-info span{font:700 8.5px/1.2 var(--mono);letter-spacing:.9px;color:#9fd8ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hh-act{min-height:38px;padding:8px 10px;font-size:8.5px;letter-spacing:1.2px;flex-shrink:0}
+#hh-act.danger{background:rgba(255,65,75,.24);border-color:rgba(255,95,100,.72);color:#ffd8d4}
+#hitch-sub{
+ position:absolute;left:50%;top:17%;transform:translate(-50%,-8px);
+ max-width:min(88vw,460px);padding:8px 14px;border-radius:10px;
+ background:rgba(10,12,28,.88);border:1px solid rgba(199,158,255,.35);
+ backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.58);
+ pointer-events:none;opacity:0;transition:opacity .32s,transform .32s;text-align:center;z-index:4;
+}
+#hitch-sub.show{opacity:1;transform:translate(-50%,0)}
+#hitch-sub b{display:block;font:700 8.5px/1.2 var(--mono);letter-spacing:1.8px;margin-bottom:3px}
+#hitch-sub span{display:block;font:600 12px/1.4 "Trebuchet MS",Arial,sans-serif;color:#f3ebff}
+@media(pointer:coarse),(max-width:850px){
+ #hitch-prompt{bottom:calc(5% + 166px);width:min(92vw,340px);padding:9px 11px}
+ #hitch-hud{top:calc(3.4% + 206px);max-width:min(58vw,245px);padding:6px 8px}
+ #hitch-sub{top:auto;bottom:calc(5% + 210px);padding:7px 11px}
+ #hitch-sub span{font-size:11px}
+}
+@media(max-height:520px){
+ #hitch-hud{top:calc(3.4% + 114px);max-width:220px}
+ #hitch-prompt{bottom:18%;width:min(68vw,320px)}
+ #hitch-sub{top:14%;bottom:auto}
+}
+/* Dashboard OBD-666 Paranormal Engine Diagnostics Pill & CRT Console */
+#diag-pill{
+ position:absolute;right:3%;top:calc(3.4% + 266px);
+ display:none;align-items:center;gap:7px;padding:7px 11px;border-radius:99px;
+ font:700 8.5px/1 var(--mono);letter-spacing:1.4px;color:#bdf9ff;
+ background:rgba(7,12,26,.82);border:1px solid rgba(125,252,255,.34);
+ box-shadow:0 6px 20px rgba(0,0,0,.42);backdrop-filter:blur(8px);
+ pointer-events:auto;cursor:pointer;z-index:4;
+}
+#diag-pill.show{display:flex}
+#diag-pill.warn{border-color:rgba(255,180,94,.8);color:#ffe2b8;animation:diagPulseWarn 1.5s ease-in-out infinite}
+#diag-pill.crit{border-color:rgba(255,75,85,.92);color:#ffd4d2;animation:diagPulseCrit .85s ease-in-out infinite}
+#diag-pill.dash-focus{box-shadow:0 0 0 2px rgba(125,252,255,.22),0 8px 24px rgba(0,0,0,.52)}
+#diag-dot{width:7px;height:7px;border-radius:50%;background:#7dfcff;box-shadow:0 0 8px #7dfcff;flex-shrink:0}
+@keyframes diagPulseWarn{0%,100%{box-shadow:0 6px 18px rgba(0,0,0,.42),0 0 8px rgba(255,180,94,.25)}50%{box-shadow:0 6px 22px rgba(0,0,0,.5),0 0 22px rgba(255,180,94,.65)}}
+@keyframes diagPulseCrit{0%,100%{box-shadow:0 6px 18px rgba(0,0,0,.42),0 0 10px rgba(255,75,85,.35)}50%{box-shadow:0 6px 24px rgba(0,0,0,.55),0 0 26px rgba(255,75,85,.82)}}
+@media(pointer:coarse),(max-width:850px){
+ #diag-pill{top:calc(3.4% + 202px);right:3%;font-size:7.5px;padding:5px 9px;letter-spacing:1px}
+ #danger{top:calc(3.4% + 234px)}
+}
+@media(max-height:520px){
+ #diag-pill{top:calc(3.4% + 148px);font-size:7px;padding:4px 8px}
+}
+#diag-ui{
+ position:fixed;inset:var(--inset-top,0px) var(--inset-right,0px) var(--inset-bottom,0px) var(--inset-left,0px);
+ z-index:11;display:none;align-items:center;justify-content:center;padding:14px;
+ background:rgba(4,8,18,.82);backdrop-filter:blur(12px);pointer-events:auto;
+}
+#diag-ui.open{display:flex}
+.d-card{
+ width:min(95%,480px);max-height:92%;overflow-y:auto;touch-action:pan-y;
+ background:linear-gradient(165deg,rgba(14,21,38,.98),rgba(7,11,23,.99));
+ border:1px solid rgba(125,252,255,.32);border-radius:16px;padding:16px 16px 15px;
+ box-shadow:0 26px 80px rgba(0,0,0,.82),inset 0 1px 0 rgba(125,252,255,.1);
+ display:flex;flex-direction:column;gap:10px;
+}
+.d-card *{touch-action:pan-y}
+.d-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.d-kicker{display:block;font:700 8px/1 var(--mono);letter-spacing:1.9px;color:#7dfcff;margin-bottom:4px}
+.d-head h3{margin:0;font:italic 900 19px/1.05 "Arial Black",Impact,Arial,sans-serif;color:#fff4e2}
+.d-head-right{display:flex;align-items:center;gap:7px;flex-shrink:0}
+#d-health-badge{font:900 11px/1 var(--mono);padding:7px 9px;border-radius:8px;border:1px solid rgba(125,252,255,.4);color:#7dfcff;background:rgba(125,252,255,.1)}
+#d-health-badge.warn{border-color:rgba(255,180,94,.7);color:#ffd39a;background:rgba(255,180,94,.14)}
+#d-health-badge.crit{border-color:rgba(255,75,85,.8);color:#ff949b;background:rgba(255,75,85,.18)}
+#d-close{padding:9px 11px;font-size:9px;min-height:38px}
+.d-scope-wrap{border:1px solid rgba(125,252,255,.22);border-radius:11px;overflow:hidden;background:#060c18}
+#diag-scope{display:block;width:100%;height:96px}
+.d-metrics{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid rgba(125,252,255,.15);background:rgba(9,16,30,.9)}
+.d-metrics div{padding:7px 4px;text-align:center;border-right:1px solid rgba(255,255,255,.06)}
+.d-metrics div:last-child{border-right:0}
+.d-metrics small{display:block;font:700 7.5px/1 var(--mono);letter-spacing:1.3px;color:#8c9bb8;margin-bottom:3px}
+.d-metrics b{font:900 11px/1 var(--mono);color:#7dfcff}
+.d-scan-bar{display:grid;grid-template-columns:1.35fr 1fr;gap:8px}
+.d-scan-bar button{min-height:42px;padding:10px 8px;font-size:9.5px;letter-spacing:1.4px;text-align:center}
+.d-subs{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.d-sub{
+ text-align:left;padding:9px 10px;border-radius:10px;display:flex;flex-direction:column;gap:4px;
+ background:rgba(255,255,255,.03);border:1px solid rgba(125,252,255,.16);box-shadow:none;backdrop-filter:none;
+}
+.d-sub.fault{border-color:rgba(255,148,82,.58);background:rgba(255,148,82,.09)}
+.d-sub.sel{border-color:#ffd39a;box-shadow:0 0 0 1px rgba(255,211,154,.45)}
+.ds-top{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.ds-top b{font:700 9px/1.15 var(--mono);letter-spacing:.7px}
+.ds-tag{font:700 7.5px/1 var(--mono);letter-spacing:.9px;color:#cbd7ee}
+.d-sub small{font:11px/1.3 "Trebuchet MS",Arial,sans-serif;color:#aebad2}
+.d-repair{
+ padding:11px 12px;border-radius:11px;background:rgba(6,10,22,.82);
+ border:1px solid rgba(255,207,156,.22);display:flex;flex-direction:column;gap:8px;
+}
+.dr-clean b{display:block;font:700 10px/1.3 var(--mono);letter-spacing:1.3px;color:#7dfcff;margin-bottom:4px}
+.dr-clean p,.dr-hint{margin:0;font:12px/1.45 "Trebuchet MS",Arial,sans-serif;color:#c5d1e6}
+.dr-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dr-head b{font:700 10px/1.2 var(--mono);letter-spacing:1.1px}
+.dr-head span{font:700 9px/1 var(--mono);color:#ffd39a}
+.dr-meter{height:10px;border-radius:99px;background:#1a2236;overflow:hidden;border:1px solid rgba(255,255,255,.1)}
+.dr-meter div{height:100%;background:linear-gradient(90deg,#ff6b4a,#ffd39a);transition:width .16s}
+.dr-big{width:100%;min-height:46px;padding:12px 10px;font-size:10px;letter-spacing:1.5px;text-align:center}
+.dr-tune-row{display:flex;justify-content:space-between;font:700 9px/1 var(--mono);color:#ffd39a}
+#dr-tune-slider{width:100%;accent-color:#7dfcff;height:30px;cursor:pointer;touch-action:pan-x}
+.dr-relays{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.dr-relay{min-height:46px;padding:10px 6px;font-size:9px;letter-spacing:1px;text-align:center;box-shadow:none}
+.dr-relay.next{border-color:#ffca85;background:rgba(255,190,120,.18);color:#fff}
+.dr-relay.done{border-color:#7dfcff;background:rgba(125,252,255,.18);color:#7dfcff}
+/* High Beam Fog-Piercing Toggle Pill */
+#beam-btn{
+ position:absolute;right:3%;top:calc(3.4% + 300px);
+ display:none;align-items:center;gap:7px;padding:7px 11px;border-radius:99px;
+ font:700 8.5px/1 var(--mono);letter-spacing:1.4px;color:#b8cbe0;
+ background:rgba(7,12,26,.8);border:1px solid rgba(160,200,235,.26);
+ box-shadow:0 6px 18px rgba(0,0,0,.42);backdrop-filter:blur(8px);
+ pointer-events:auto;cursor:pointer;z-index:4;transition:all .18s;
+}
+#beam-btn.show{display:flex}
+#beam-btn #beam-ico{font-style:normal;font-weight:900;font-size:10px;letter-spacing:-.5px;color:#8fa8c4}
+#beam-btn.on{
+ color:#e4f7ff;border-color:rgba(82,200,255,.88);
+ background:linear-gradient(110deg,rgba(24,78,128,.86),rgba(10,28,54,.92));
+ box-shadow:0 6px 20px rgba(0,0,0,.45),0 0 18px rgba(82,200,255,.5);
+}
+#beam-btn.on #beam-ico{color:#66d9ff;text-shadow:0 0 8px #52c8ff}
+@media(pointer:coarse),(max-width:850px){
+ #beam-btn{top:calc(3.4% + 230px);right:3%;font-size:7.5px;padding:5px 9px;letter-spacing:1px}
+ #danger{top:calc(3.4% + 262px)}
+}
+@media(max-height:520px){
+ #beam-btn{top:calc(3.4% + 174px);font-size:7px;padding:4px 8px}
+}
 </style>
 <canvas id=view></canvas><div id=shade></div><div id=flash></div><div id=speed></div>
 <div id=hud><div id=brand>BLACKTOP<small>THE DEVIL’S HIGHWAY</small><div id=case></div></div>
@@ -332,4 +575,11 @@ button.gold:hover{background:linear-gradient(100deg,#ffe1b0,#ffc27a);color:#1a13
 <script src=app.js></script>
 <script src=garage-customizer.js></script>
 <script src=radio-engine.js></script>
+<script src=radar-spectral.js></script>
+<script src=hitchhiker-system.js></script>
+<script src=engine-diagnostics.js></script>
+<script src=highbeam-system.js></script>
+<script src=spectral-trails.js></script>
+<script src=volumetric-fog.js></script>
+<script src=radio-visualizer.js></script>
 </html>

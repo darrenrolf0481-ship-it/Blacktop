@@ -51,4 +51,24 @@
     <string name="radio_off_label">Receiver Off</string>
     <string name="control_radio_title">Paranormal Radio &amp; EVP</string>
     <string name="control_radio_desc">Tap the frequency pill under the radar to tune 6 haunted stations and intercept eerie voice broadcasts</string>
+    <string name="hitch_card_title">Highway Hitchhikers</string>
+    <string name="hitch_card_empty">Figures appear on the gravel shoulders · %1$d rides completed</string>
+    <string name="hitch_card_riding">Aboard: %1$s → %2$s</string>
+    <string name="hitch_card_hostile">HOSTILE RIDER: %1$s → %2$s</string>
+    <string name="hitch_summon_cta">Spot Ahead</string>
+    <string name="control_hitch_title">Paranormal Hitchhikers</string>
+    <string name="control_hitch_desc">Slow near roadside figures to pick them up, drive to their destination, or tap WARD / EJECT (Space) to banish hostile riders</string>
+    <string name="diag_card_title">OBD-666 Engine Diagnostics</string>
+    <string name="diag_card_ok">Nominal (%1$d%%) · No paranormal faults</string>
+    <string name="diag_card_fault">%1$d Fault (%2$d%%) · %3$s</string>
+    <string name="diag_card_cta">Inspect</string>
+    <string name="control_diag_title">Dashboard Engine Diagnostics</string>
+    <string name="control_diag_desc">Tap the OBD pill while driving (or press X) to scan for ectoplasmic misfires, phase bleed, frost hexes, and ward ground faults</string>
+    <string name="beam_card_title">High Beams · Fog Piercer</string>
+    <string name="beam_card_status">%1$s · %2$d/%3$d hidden markers</string>
+    <string name="beam_state_on">HIGH BEAMS ON</string>
+    <string name="beam_state_off">LOW BEAMS</string>
+    <string name="beam_toggle_cta">Toggle</string>
+    <string name="control_beam_title">High Beams &amp; Hidden Reveals</string>
+    <string name="control_beam_desc">Tap the BEAMS pill while driving (or press B) to pierce thick supernatural fog and reveal hidden roadside markers and phantom silhouettes</string>
 </resources>

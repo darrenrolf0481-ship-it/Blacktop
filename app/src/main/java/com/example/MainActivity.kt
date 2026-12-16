@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Context
 import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.os.Bundle
@@ -16,6 +17,7 @@ import com.example.data.OrientationMode
 import com.example.ui.BlacktopScreen
 import com.example.ui.BlacktopViewModel
 import com.example.ui.theme.BlacktopTheme
+import java.io.File
 
 class MainActivity : ComponentActivity() {
 
@@ -25,6 +27,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        clearStaleWebViewVariationsSeeds()
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
@@ -53,6 +56,25 @@ class MainActivity : ComponentActivity() {
                     onExitApp = { finish() }
                 )
             }
+        }
+    }
+
+    /**
+     * Removes any empty or unsigned Chromium variations seed placeholders from app_webview/
+     * before WebView initializes so Chromium skips invalid seed parsing while preserving all
+     * saved game localStorage data.
+     */
+    private fun clearStaleWebViewVariationsSeeds() {
+        try {
+            val webViewDir = getDir("webview", Context.MODE_PRIVATE)
+            listOf("variations_seed", "variations_seed_new", "variations_stamp").forEach { name ->
+                val target = File(webViewDir, name)
+                if (target.exists()) {
+                    target.delete()
+                }
+            }
+        } catch (_: Exception) {
+            // Non-fatal; WebView continues with default configuration
         }
     }
 }

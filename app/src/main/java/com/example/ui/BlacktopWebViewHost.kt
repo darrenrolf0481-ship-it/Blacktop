@@ -12,6 +12,7 @@ import android.os.VibratorManager
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -102,6 +103,18 @@ class BlacktopWebController {
 
     fun toggleRadio() {
         evalJs("window.__blacktop && window.__blacktop.toggleRadio();")
+    }
+
+    fun summonHitchhiker() {
+        evalJs("window.__blacktop && window.__blacktop.summonHitchhiker();")
+    }
+
+    fun openDiagnostics() {
+        evalJs("window.__blacktop && window.__blacktop.openDiagnostics();")
+    }
+
+    fun toggleHighBeams() {
+        evalJs("window.__blacktop && window.__blacktop.toggleHighBeams();")
     }
 
     fun fetchSummary(onSummary: (String?) -> Unit) {
@@ -301,6 +314,9 @@ fun BlacktopWebViewHost(
                     allowFileAccess = false
                     allowContentAccess = false
                     cacheMode = WebSettings.LOAD_DEFAULT
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        safeBrowsingEnabled = false
+                    }
                 }
 
                 addJavascriptInterface(
@@ -329,6 +345,9 @@ fun BlacktopWebViewHost(
                             return WebResourceResponse("text/plain", "UTF-8", 403, "Forbidden", null, null)
                         }
                         val rawPath = uri.path.orEmpty().trimStart('/').ifEmpty { "index.html" }
+                        if (rawPath == "favicon.ico") {
+                            return WebResourceResponse("image/x-icon", null, 204, "No Content", null, null)
+                        }
                         if (rawPath.contains("..")) {
                             return WebResourceResponse("text/plain", "UTF-8", 403, "Forbidden", null, null)
                         }
@@ -350,6 +369,14 @@ fun BlacktopWebViewHost(
                     override fun onPageFinished(view: WebView?, url: String?) {
                         super.onPageFinished(view, url)
                         controller.reapplyHostState()
+                    }
+
+                    override fun onRenderProcessGone(
+                        view: WebView?,
+                        detail: RenderProcessGoneDetail?
+                    ): Boolean {
+                        currentOnError("Graphics renderer restarted. Tap Retry to resume.")
+                        return true
                     }
                 }
 

@@ -470,6 +470,7 @@ function drawMap(el,full){
  let c=el.getContext('2d'),n=el.width,cx=n/2,R0=n/2-2,dot=(x,z,r,color,blur=0)=>{c.save();c.fillStyle=color;if(blur){c.shadowColor=color;c.shadowBlur=blur}c.beginPath();c.arc(x,z,r,0,7);c.fill();c.restore()};
  c.clearRect(0,0,n,n);
  if(!full){
+  if(window.__drawSpectralRadar){window.__drawSpectralRadar(el);return}
   c.save();c.beginPath();c.arc(cx,cx,R0,0,7);c.clip();
   let bg=c.createRadialGradient(cx,cx,4,cx,cx,R0);bg.addColorStop(0,'#152b44');bg.addColorStop(.56,'#0c182b');bg.addColorStop(1,'#060b16');c.fillStyle=bg;c.fillRect(0,0,n,n);
   if(c.createConicGradient){let cg=c.createConicGradient(time*.85,cx,cx);cg.addColorStop(0,'rgba(119,255,251,.22)');cg.addColorStop(.1,'rgba(119,255,251,.055)');cg.addColorStop(.18,'rgba(119,255,251,0)');cg.addColorStop(1,'rgba(119,255,251,0)');c.fillStyle=cg;c.fillRect(0,0,n,n)}
@@ -688,6 +689,6 @@ function renderTitle(){
 }
 function stepTitle(dt){time+=dt;ambient(dt)}
 function startGame(){if(!title)return;title=false;sound();try{audio&&audio.resume&&audio.resume()}catch{};$('title').classList.add('out');$('hud').style.opacity='1';paused=false;last=performance.now();camMix=0;camKick=.25;pitch=.16;s.yaw=s.ca;resetInput();save();tone(70,.7,38);note('Dead Air · Find Mae at the diner. Open Cases for new hunts.',7)}
-function frame(t){let dt=clamp((t-last)/1000,0,.08);last=t;window.__radioTick&&window.__radioTick(dt);if(window.__garageActive&&window.__garageTick){window.__garageTick(dt)}else if(title){stepTitle(dt);renderTitle()}else if(!paused){step(dt);render()}else if(gain)gain.gain.value=0;requestAnimationFrame(frame)}
+function frame(t){let dt=clamp((t-last)/1000,0,.08);last=t;window.__radioTick&&window.__radioTick(dt);window.__hitchTick&&window.__hitchTick(dt);window.__diagTick&&window.__diagTick(dt);window.__highBeamTick&&window.__highBeamTick(dt);window.__spectralTrailsTick&&window.__spectralTrailsTick(dt);window.__volumetricFogTick&&window.__volumetricFogTick(dt);if(window.__garageActive&&window.__garageTick){window.__garageTick(dt)}else if(title){stepTitle(dt);renderTitle()}else if(!paused){step(dt);render()}else if(gain)gain.gain.value=0;requestAnimationFrame(frame)}
 $('hud').style.opacity='0';$('speed').style.opacity='0';R.setRenderTarget(null);renderTitle();requestAnimationFrame(frame)
 

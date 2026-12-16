@@ -144,6 +144,7 @@
 
   // --- Web Audio Procedural Station Engine ---
   var rMaster = null;
+  var rAnalyser = null;
   var rStaticGain = null;
   var rBedGain = null;
   var rNoiseNode = null;
@@ -164,6 +165,26 @@
   var radioRoot = null;
   var subEl = null;
 
+  var voiceMeta = {
+    active: false,
+    startedAt: 0,
+    endsAt: 0,
+    text: '',
+    speaker: '',
+    style: 'broadcast'
+  };
+  var deadAirState = {
+    spiritProximity: 0,
+    staticLevel: 0.055,
+    filterHz: 1600,
+    sweepBoost: 0,
+    pingBoost: 0,
+    pingNorm: 0.5,
+    scrubActive: false,
+    scrubNorm: 0.5,
+    inFogZone: false
+  };
+
   function isAudioAllowed() {
     if (window.__blacktop && window.__blacktop._muted) return false;
     return ensureRadioState().on && !title;
@@ -174,7 +195,11 @@
     try {
       rMaster = audio.createGain();
       rMaster.gain.value = 0;
-      rMaster.connect(audio.destination);
+      rAnalyser = audio.createAnalyser();
+      rAnalyser.fftSize = 256;
+      rAnalyser.smoothingTimeConstant = 0.76;
+      rMaster.connect(rAnalyser);
+      rAnalyser.connect(audio.destination);
 
       // Continuous bandpass-filtered radio static noise source
       var bufLen = audio.sampleRate * 2;
@@ -252,6 +277,7 @@
         rStaticGain.gain.setTargetAtTime(0.055, n, 0.2);
         rBedGain.gain.setTargetAtTime(0.045, n, 0.2);
         rLfo.frequency.setTargetAtTime(0.35, n, 0.2);
+        deadAirState.filterHz = 1600; deadAirState.staticLevel = 0.055;
       } else if (st.id === 'numbers') {
         rOsc1.type = 'sine'; rOsc2.type = 'sine';
         rOsc1.frequency.setTargetAtTime(110, n, 0.2);
@@ -260,6 +286,7 @@
         rStaticGain.gain.setTargetAtTime(0.075, n, 0.2);
         rBedGain.gain.setTargetAtTime(0.025, n, 0.2);
         rLfo.frequency.setTargetAtTime(0.18, n, 0.2);
+        deadAirState.filterHz = 2100; deadAirState.staticLevel = 0.075;
       } else if (st.id === 'vesper') {
         rOsc1.type = 'sawtooth'; rOsc2.type = 'triangle';
         rOsc1.frequency.setTargetAtTime(73.42, n, 0.3); // D2
@@ -268,6 +295,7 @@
         rStaticGain.gain.setTargetAtTime(0.032, n, 0.2);
         rBedGain.gain.setTargetAtTime(0.068, n, 0.2);
         rLfo.frequency.setTargetAtTime(0.65, n, 0.2);
+        deadAirState.filterHz = 950; deadAirState.staticLevel = 0.032;
       } else if (st.id === 'nightshift') {
         rOsc1.type = 'sine'; rOsc2.type = 'triangle';
         rOsc1.frequency.setTargetAtTime(60, n, 0.2); // AM mains hum
@@ -276,6 +304,7 @@
         rStaticGain.gain.setTargetAtTime(0.062, n, 0.2);
         rBedGain.gain.setTargetAtTime(0.022, n, 0.2);
         rLfo.frequency.setTargetAtTime(0.25, n, 0.2);
+        deadAirState.filterHz = 1850; deadAirState.staticLevel = 0.062;
       } else if (st.id === 'synth') {
         rOsc1.type = 'sawtooth'; rOsc2.type = 'sawtooth';
         rOsc1.frequency.setTargetAtTime(65.41, n, 0.15); // C2
@@ -284,6 +313,7 @@
         rStaticGain.gain.setTargetAtTime(0.018, n, 0.2);
         rBedGain.gain.setTargetAtTime(0.052, n, 0.2);
         rLfo.frequency.setTargetAtTime(0.9, n, 0.2);
+        deadAirState.filterHz = 1100; deadAirState.staticLevel = 0.018;
       } else {
         // spiritbox
         rOsc1.type = 'sine'; rOsc2.type = 'sawtooth';
@@ -293,7 +323,9 @@
         rStaticGain.gain.setTargetAtTime(0.09, n, 0.15);
         rBedGain.gain.setTargetAtTime(0.035, n, 0.15);
         rLfo.frequency.setTargetAtTime(2.6, n, 0.15);
+        deadAirState.filterHz = 2500; deadAirState.staticLevel = 0.09;
       }
+      rFilter.Q.setTargetAtTime(1.4, n, 0.15);
     } catch (_) {}
   }
 
@@ -320,9 +352,11 @@
   function playTuningSweep() {
     sound();
     buildRadioGraph();
+    deadAirState.sweepBoost = 1.0;
     if (!audio || (window.__blacktop && window.__blacktop._muted)) return;
     try {
       var n = audio.currentTime;
+      var outNode = rAnalyser || audio.destination;
       var len = Math.floor(audio.sampleRate * 0.22);
       var buf = audio.createBuffer(1, len, audio.sampleRate);
       var ch = buf.getChannelData(0);
@@ -338,7 +372,7 @@
       g.gain.setValueAtTime(0.001, n);
       g.gain.linearRampToValueAtTime(0.14, n + 0.04);
       g.gain.exponentialRampToValueAtTime(0.001, n + 0.22);
-      src.connect(bp).connect(g).connect(audio.destination);
+      src.connect(bp).connect(g).connect(outNode);
       src.start(n);
       src.stop(n + 0.23);
 
@@ -350,7 +384,7 @@
       wh.frequency.exponentialRampToValueAtTime(620, n + 0.19);
       wg.gain.setValueAtTime(0.032, n);
       wg.gain.exponentialRampToValueAtTime(0.0008, n + 0.20);
-      wh.connect(wg).connect(audio.destination);
+      wh.connect(wg).connect(outNode);
       wh.start(n);
       wh.stop(n + 0.21);
     } catch (_) {}
@@ -361,7 +395,7 @@
     } catch (_) {}
   }
 
-  // Spectral formant voice fallback (runs if Android TTS is unavailable, plus adds eerie radio static bed)
+  // Spectral formant voice fallback + radio squelch bed with Jitter, 100ms Shadow Dissonance & Static Fade (0.2 -> 1.0 -> 0.5)
   function playRadioVoiceBed(style, fallbackSpeak) {
     sound();
     buildRadioGraph();
@@ -369,48 +403,58 @@
     try {
       var n = audio.currentTime;
       // Short radio squelch click at start of transmission
-      radioNote(1900, 0.06, 0.045, 'square', 900);
+      radioNote(1850 + (Math.random() - 0.5) * 180, 0.06, 0.045, 'square', 900);
 
       if (fallbackSpeak) {
-        // Eerie multi-formant spectral whisper cadence
         var syllables = style === 'numbers' ? 5 : 7;
-        for (var i = 0; i < syllables; i++) {
-          var t0 = n + 0.08 + i * (style === 'whisper' ? 0.34 : 0.24);
-          var len = Math.floor(audio.sampleRate * 0.20);
-          var buf = audio.createBuffer(1, len, audio.sampleRate);
-          var ch = buf.getChannelData(0);
-          for (var j = 0; j < len; j++) ch[j] = (Math.random() * 2 - 1);
-          var src = audio.createBufferSource();
-          src.buffer = buf;
+        var layers = (style === 'spiritbox' || style === 'whisper' || style === 'broadcast') ? 2 : 1;
+        for (var layer = 0; layer < layers; layer++) {
+          var offset = layer === 1 ? 0.10 : 0; // 100ms Shadow Speak dissonance offset
+          var pitchShift = layer === 1 ? 1.14 : 1.0;
+          var layerGain = layer === 1 ? 0.65 : 1.0;
+          for (var i = 0; i < syllables; i++) {
+            var frac = i / Math.max(1, syllables - 1);
+            // Static Fade envelope: 0.2 -> peak 1.0 -> dissipate 0.5
+            var ramp = frac < 0.3 ? (0.2 + 0.8 * (frac / 0.3)) : (1.0 - 0.5 * ((frac - 0.3) / 0.7));
+            var t0 = n + 0.08 + offset + i * (style === 'whisper' ? 0.34 : 0.24);
+            var len = Math.floor(audio.sampleRate * 0.20);
+            var buf = audio.createBuffer(1, len, audio.sampleRate);
+            var ch = buf.getChannelData(0);
+            for (var j = 0; j < len; j++) ch[j] = (Math.random() * 2 - 1);
+            var src = audio.createBufferSource();
+            src.buffer = buf;
 
-          var f1 = audio.createBiquadFilter();
-          f1.type = 'bandpass';
-          var formant = [480, 720, 1150, 620, 940, 540, 1320][i % 7];
-          f1.frequency.setValueAtTime(formant, t0);
-          f1.frequency.exponentialRampToValueAtTime(formant * 0.78, t0 + 0.18);
-          f1.Q.value = 7.5;
+            var f1 = audio.createBiquadFilter();
+            f1.type = 'bandpass';
+            var jitterMul = 1 + (Math.random() - 0.5) * 0.10;
+            var formant = [480, 720, 1150, 620, 940, 540, 1320][i % 7] * pitchShift * jitterMul;
+            f1.frequency.setValueAtTime(formant, t0);
+            f1.frequency.exponentialRampToValueAtTime(formant * 0.78, t0 + 0.18);
+            f1.Q.value = 7.5;
 
-          var g = audio.createGain();
-          g.gain.setValueAtTime(0.001, t0);
-          g.gain.linearRampToValueAtTime(0.16, t0 + 0.05);
-          g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.19);
+            var g = audio.createGain();
+            var peakVol = 0.16 * ramp * layerGain;
+            g.gain.setValueAtTime(0.001, t0);
+            g.gain.linearRampToValueAtTime(peakVol, t0 + 0.05);
+            g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.19);
 
-          src.connect(f1).connect(g).connect(rMaster);
-          src.start(t0);
-          src.stop(t0 + 0.21);
+            src.connect(f1).connect(g).connect(rMaster);
+            src.start(t0);
+            src.stop(t0 + 0.21);
 
-          // Ghostly harmonic pitch undertone
-          if (style !== 'whisper') {
-            var vo = audio.createOscillator();
-            var vg = audio.createGain();
-            vo.type = 'sawtooth';
-            vo.frequency.setValueAtTime(style === 'numbers' ? 210 : 128 + (i % 3) * 14, t0);
-            vo.frequency.exponentialRampToValueAtTime(98, t0 + 0.18);
-            vg.gain.setValueAtTime(0.028, t0);
-            vg.gain.exponentialRampToValueAtTime(0.001, t0 + 0.19);
-            vo.connect(f1);
-            vo.start(t0);
-            vo.stop(t0 + 0.20);
+            if (style !== 'whisper' || layer === 1) {
+              var vo = audio.createOscillator();
+              var vg = audio.createGain();
+              vo.type = 'sawtooth';
+              var baseF = (style === 'numbers' ? 210 : 124 + (i % 3) * 14) * pitchShift * jitterMul;
+              vo.frequency.setValueAtTime(baseF, t0);
+              vo.frequency.exponentialRampToValueAtTime(baseF * 0.78, t0 + 0.18);
+              vg.gain.setValueAtTime(0.028 * ramp * layerGain, t0);
+              vg.gain.exponentialRampToValueAtTime(0.001, t0 + 0.19);
+              vo.connect(f1);
+              vo.start(t0);
+              vo.stop(t0 + 0.20);
+            }
           }
         }
       }
@@ -423,6 +467,15 @@
     var clip = customClip || st.clips[Math.floor(Math.random() * st.clips.length)];
     var style = overrideStyle || st.style;
 
+    var nowMs = performance.now();
+    var durMs = Math.max(3200, clip.text.length * 68);
+    window.__voiceActiveUntil = nowMs + durMs;
+    voiceMeta.active = true;
+    voiceMeta.startedAt = nowMs;
+    voiceMeta.endsAt = nowMs + durMs;
+    voiceMeta.text = clip.text;
+    voiceMeta.speaker = clip.speaker;
+    voiceMeta.style = style;
     showCaption(st.freq + ' · ' + clip.speaker, clip.text, st.color);
 
     if (!isAudioAllowed()) return;
@@ -470,6 +523,12 @@
   function tickRadio(dt) {
     var stState = ensureRadioState();
 
+    // Update live voice clip & transient decay state
+    var nowMs = performance.now();
+    voiceMeta.active = !!(stState.on && nowMs < voiceMeta.endsAt);
+    deadAirState.sweepBoost = Math.max(0, deadAirState.sweepBoost - dt * 3.1);
+    deadAirState.pingBoost = Math.max(0, deadAirState.pingBoost - dt * 2.2);
+
     // Update subtitle fade
     if (captionTimer > 0) {
       captionTimer -= dt;
@@ -478,21 +537,27 @@
       }
     }
 
-    if (title || paused || window.__garageActive) {
+    if (title || window.__garageActive || (paused && !tunerOpen)) {
       if (rMaster && audio) {
         try { rMaster.gain.setTargetAtTime(0, audio.currentTime, 0.12); } catch (_) {}
+      }
+      if (!title && !window.__garageActive && window.__radioVizTick) {
+        window.__radioVizTick(dt);
       }
       return;
     }
 
     if (audio && !rBuilt) buildRadioGraph();
-    if (!rBuilt || !rMaster) return;
+    if (!rBuilt || !rMaster) {
+      if (window.__radioVizTick) window.__radioVizTick(dt);
+      return;
+    }
 
     var allowed = isAudioAllowed();
-    // Louder in the car, slightly quieter portable pocket-radio when on foot
-    var targetVol = allowed ? (stState.vol * (s.drive ? 0.85 : 0.42)) : 0;
+    // Louder in the car or when inspecting the receiver, quieter portable radio on foot
+    var targetVol = allowed ? (stState.vol * ((s.drive || tunerOpen) ? 0.85 : 0.42)) : 0;
 
-    // Proximity interference boost near spirits or KRVN tower
+    // Proximity interference boost near spirits or supernatural fog zones
     var spiritDist = 999;
     if (typeof enemy !== 'undefined' && Array.isArray(enemy)) {
       for (var i = 0; i < enemy.length; i++) {
@@ -501,8 +566,9 @@
       }
     }
     var nearSpirit = spiritDist < 22;
-    if (nearSpirit && allowed && rStaticGain) {
-      var boost = (1 - spiritDist / 22) * 0.11;
+    deadAirState.spiritProximity = nearSpirit ? clamp(1 - spiritDist / 22, 0, 1) : 0;
+    if (nearSpirit && allowed && rStaticGain && !deadAirState.scrubActive) {
+      var boost = deadAirState.spiritProximity * 0.11;
       try { rStaticGain.gain.setTargetAtTime(0.05 + boost, audio.currentTime, 0.15); } catch (_) {}
     }
 
@@ -510,7 +576,10 @@
       rMaster.gain.setTargetAtTime(targetVol, audio.currentTime, 0.18);
     } catch (_) {}
 
-    if (!allowed) return;
+    if (!allowed) {
+      if (window.__radioVizTick) window.__radioVizTick(dt);
+      return;
+    }
 
     var st = currentStation();
     stepTimer += dt;
@@ -550,9 +619,11 @@
       stepTimer = 0;
       stepBeat++;
       // Rapid spirit-box band sweep glitches
-      if (rFilter) {
+      if (rFilter && !deadAirState.scrubActive) {
+        var sweepHz = 450 + Math.random() * 2800;
+        deadAirState.filterHz = sweepHz;
         try {
-          rFilter.frequency.setTargetAtTime(450 + Math.random() * 2800, audio.currentTime, 0.04);
+          rFilter.frequency.setTargetAtTime(sweepHz, audio.currentTime, 0.04);
         } catch (_) {}
       }
       if (stepBeat % 3 === 0) {
@@ -560,27 +631,28 @@
       }
     }
 
-    // Automatic ambient & proximity eerie voice clips
-    voiceCooldown -= dt;
-    if (nearSpirit && time - lastCombatSpoken > 22 && voiceCooldown < 12) {
-      lastCombatSpoken = time;
-      voiceCooldown = 16;
-      var cclip = COMBAT_EVPS[Math.floor(Math.random() * COMBAT_EVPS.length)];
-      triggerVoiceClip(cclip, 'spiritbox');
-      return;
-    }
-
-    if (voiceCooldown <= 0) {
-      voiceCooldown = st.id === 'spiritbox' ? (12 + Math.random() * 7) : (16 + Math.random() * 10);
-      // Check if player just arrived near a haunted landmark for a location-specific EVP!
-      var nearPlace = nearest();
-      if (nearPlace && nearPlace.i !== lastLandmarkSpoken && LANDMARK_EVPS[nearPlace.i]) {
-        lastLandmarkSpoken = nearPlace.i;
-        triggerVoiceClip(LANDMARK_EVPS[nearPlace.i], st.style);
-      } else {
-        triggerVoiceClip(null, null);
+    // Automatic ambient & proximity eerie voice clips (skip auto-triggers while user is inside tuner modal)
+    if (!tunerOpen) {
+      voiceCooldown -= dt;
+      if (nearSpirit && time - lastCombatSpoken > 22 && voiceCooldown < 12) {
+        lastCombatSpoken = time;
+        voiceCooldown = 16;
+        var cclip = COMBAT_EVPS[Math.floor(Math.random() * COMBAT_EVPS.length)];
+        triggerVoiceClip(cclip, 'spiritbox');
+      } else if (voiceCooldown <= 0) {
+        voiceCooldown = st.id === 'spiritbox' ? (12 + Math.random() * 7) : (16 + Math.random() * 10);
+        // Check if player just arrived near a haunted landmark for a location-specific EVP!
+        var nearPlace = nearest();
+        if (nearPlace && nearPlace.i !== lastLandmarkSpoken && LANDMARK_EVPS[nearPlace.i]) {
+          lastLandmarkSpoken = nearPlace.i;
+          triggerVoiceClip(LANDMARK_EVPS[nearPlace.i], st.style);
+        } else {
+          triggerVoiceClip(null, null);
+        }
       }
     }
+
+    if (window.__radioVizTick) window.__radioVizTick(dt);
   }
 
   // --- Tune / Power Controls ---
@@ -611,6 +683,9 @@
     stState.on = !stState.on;
     save();
     if (!stState.on) {
+      voiceMeta.active = false;
+      voiceMeta.endsAt = 0;
+      window.__voiceActiveUntil = 0;
       try { window.BlacktopAndroid && window.BlacktopAndroid.stopVoice && window.BlacktopAndroid.stopVoice(); } catch (_) {}
       if (subEl) subEl.classList.remove('show');
       note('Radio OFF', 2);
@@ -635,6 +710,24 @@
           '<button id="r-close" type="button">CLOSE</button>' +
         '</div>' +
         '<div id="r-desc" class="r-desc"></div>' +
+        '<div class="r-viz-wrap">' +
+          '<div class="r-viz-top">' +
+            '<div class="r-viz-meta">' +
+              '<span id="r-viz-status" class="r-viz-badge">DEAD AIR</span>' +
+              '<span id="r-viz-hz" class="r-viz-hz">1600 HZ · CARRIER</span>' +
+            '</div>' +
+            '<div class="r-viz-modes">' +
+              '<button type="button" class="r-vmode on" data-mode="scope">SCOPE</button>' +
+              '<button type="button" class="r-vmode" data-mode="spectrum">SPEC</button>' +
+              '<button type="button" class="r-vmode" data-mode="echo">EVP</button>' +
+            '</div>' +
+          '</div>' +
+          '<canvas id="r-viz-canvas" class="r-viz-canvas"></canvas>' +
+          '<div class="r-viz-foot">' +
+            '<span id="r-viz-hint">DRAG WAVE TO SWEEP FILTER · TAP TO PING</span>' +
+            '<span id="r-viz-db">-24 dB</span>' +
+          '</div>' +
+        '</div>' +
         '<div id="r-list" class="r-list"></div>' +
         '<div id="r-transcript" class="r-transcript"></div>' +
         '<div class="r-acts">' +
@@ -659,6 +752,9 @@
       voiceCooldown = 17;
       triggerVoiceClip(null, null);
     };
+    if (typeof window.__radioVizBind === 'function') {
+      window.__radioVizBind(radioRoot);
+    }
     return radioRoot;
   }
 
@@ -758,5 +854,59 @@
       stationTag: st.tag,
       radioOn: stState.on
     };
+  };
+
+  window.__radioVizAPI = {
+    getAnalyser: function () { return rAnalyser; },
+    getStation: currentStation,
+    getState: function () {
+      var stState = ensureRadioState();
+      return {
+        on: stState.on,
+        vol: stState.vol,
+        tunerOpen: tunerOpen,
+        paused: paused,
+        title: title,
+        voice: voiceMeta,
+        deadAir: deadAirState
+      };
+    },
+    setFilterScrub: function (active, norm01) {
+      deadAirState.scrubActive = !!active;
+      var clamped = clamp(typeof norm01 === 'number' ? norm01 : 0.5, 0, 1);
+      deadAirState.scrubNorm = clamped;
+      if (!rBuilt || !audio || !rFilter) return;
+      var n = audio.currentTime;
+      try {
+        if (active) {
+          var targetHz = 280 * Math.pow(3800 / 280, clamped);
+          deadAirState.filterHz = targetHz;
+          rFilter.frequency.setTargetAtTime(targetHz, n, 0.03);
+          rFilter.Q.setTargetAtTime(5.4, n, 0.04);
+          if (rStaticGain) {
+            rStaticGain.gain.setTargetAtTime(0.085 + Math.abs(clamped - 0.5) * 0.06, n, 0.04);
+          }
+        } else {
+          configureStationSound();
+        }
+      } catch (_) {}
+    },
+    pingCarrier: function (norm01) {
+      sound();
+      buildRadioGraph();
+      var clamped = clamp(typeof norm01 === 'number' ? norm01 : 0.5, 0, 1);
+      deadAirState.pingBoost = 1.0;
+      deadAirState.pingNorm = clamped;
+      if (isAudioAllowed()) {
+        var freq = 260 + clamped * 1680;
+        radioNote(freq, 0.24, 0.075, 'sine', freq * 0.72);
+        radioNote(freq * 1.498, 0.18, 0.04, 'triangle', freq * 1.12);
+      }
+      try {
+        if (window.BlacktopAndroid && typeof window.BlacktopAndroid.haptic === 'function') {
+          window.BlacktopAndroid.haptic('light');
+        }
+      } catch (_) {}
+    }
   };
 })();

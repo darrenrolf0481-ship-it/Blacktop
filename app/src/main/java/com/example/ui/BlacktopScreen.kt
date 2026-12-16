@@ -64,7 +64,7 @@ fun BlacktopScreen(
         } else {
             webController.handleBack { outcome ->
                 when (outcome) {
-                    "closed_modal", "closed_garage", "closed_radio" -> Unit
+                    "closed_modal", "closed_garage", "closed_radio", "closed_diag" -> Unit
                     "on_title" -> onExitApp()
                     else -> openConsole()
                 }
@@ -161,6 +161,18 @@ fun BlacktopScreen(
                 },
                 onPlayVoiceClip = {
                     webController.playRadioClip()
+                },
+                onSummonHitchhiker = {
+                    viewModel.closeMenu()
+                    webController.summonHitchhiker()
+                },
+                onOpenDiagnostics = {
+                    viewModel.closeMenu()
+                    webController.openDiagnostics()
+                },
+                onToggleHighBeams = {
+                    webController.toggleHighBeams()
+                    webController.fetchSummary { viewModel.updateSummaryFromJson(it) }
                 },
                 onOpenGamePanel = { panelId ->
                     viewModel.closeMenu()

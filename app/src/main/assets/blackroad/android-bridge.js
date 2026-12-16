@@ -56,6 +56,10 @@
   }
 
   function handleBack() {
+    if (window.__diagOpen && typeof window.__closeDiagnostics === 'function') {
+      window.__closeDiagnostics();
+      return 'closed_diag';
+    }
     if (window.__radioTunerOpen && typeof window.__closeRadioTuner === 'function') {
       window.__closeRadioTuner();
       return 'closed_radio';
@@ -84,6 +88,9 @@
   }
 
   function openPanel(id) {
+    if (window.__diagOpen && typeof window.__closeDiagnostics === 'function') {
+      window.__closeDiagnostics();
+    }
     if (window.__radioTunerOpen && typeof window.__closeRadioTuner === 'function') {
       window.__closeRadioTuner();
     }
@@ -100,6 +107,9 @@
   }
 
   function openGarage(fastTravel) {
+    if (window.__diagOpen && typeof window.__closeDiagnostics === 'function') {
+      window.__closeDiagnostics();
+    }
     if (window.__radioTunerOpen && typeof window.__closeRadioTuner === 'function') {
       window.__closeRadioTuner();
     }
@@ -137,6 +147,28 @@
     }
   }
 
+  function summonHitchhiker() {
+    if (typeof window.__summonHitchhiker === 'function') {
+      return !!window.__summonHitchhiker();
+    }
+    return false;
+  }
+
+  function openDiagnostics() {
+    if (typeof window.__openDiagnostics === 'function') {
+      window.__openDiagnostics();
+      return true;
+    }
+    return false;
+  }
+
+  function toggleHighBeams() {
+    if (typeof window.__toggleHighBeams === 'function') {
+      return !!window.__toggleHighBeams();
+    }
+    return false;
+  }
+
   function getSummary() {
     var summary = {
       level: 1,
@@ -152,7 +184,18 @@
       garageOpen: false,
       radioFreq: '66.6 FM',
       radioStation: 'KRVN Dead Air',
-      radioOn: true
+      radioOn: true,
+      activePassenger: '',
+      passengerDest: '',
+      passengerHostile: false,
+      hitchCount: 0,
+      hitchBanish: 0,
+      engineHealth: 100,
+      faultCount: 0,
+      primaryFault: 'All Systems Nominal',
+      highBeamsOn: false,
+      markersFound: 0,
+      markersTotal: 8
     };
     try {
       var raw = localStorage.getItem('blacktop3d_2');
@@ -185,6 +228,32 @@
         summary.radioFreq = rs.stationFreq || summary.radioFreq;
         summary.radioStation = rs.stationName || summary.radioStation;
         summary.radioOn = !!rs.radioOn;
+      }
+    } catch (_) {}
+    try {
+      if (typeof window.__getHitchSummary === 'function') {
+        var hs = window.__getHitchSummary();
+        summary.activePassenger = hs.activePassenger || '';
+        summary.passengerDest = hs.passengerDest || '';
+        summary.passengerHostile = !!hs.passengerHostile;
+        summary.hitchCount = Number(hs.hitchCount || 0);
+        summary.hitchBanish = Number(hs.hitchBanish || 0);
+      }
+    } catch (_) {}
+    try {
+      if (typeof window.__getDiagSummary === 'function') {
+        var ds = window.__getDiagSummary();
+        summary.engineHealth = Number(ds.engineHealth || 100);
+        summary.faultCount = Number(ds.faultCount || 0);
+        summary.primaryFault = ds.primaryFault || 'All Systems Nominal';
+      }
+    } catch (_) {}
+    try {
+      if (typeof window.__getHighBeamSummary === 'function') {
+        var bs = window.__getHighBeamSummary();
+        summary.highBeamsOn = !!bs.highBeamsOn;
+        summary.markersFound = Number(bs.markersFound || 0);
+        summary.markersTotal = Number(bs.markersTotal || 8);
       }
     } catch (_) {}
     var titleEl = document.getElementById('title');
@@ -220,6 +289,9 @@
     stepRadio: stepRadio,
     playRadioClip: playRadioClip,
     toggleRadio: toggleRadio,
+    summonHitchhiker: summonHitchhiker,
+    openDiagnostics: openDiagnostics,
+    toggleHighBeams: toggleHighBeams,
     getSummary: getSummary,
     resetProgress: resetProgress
   };

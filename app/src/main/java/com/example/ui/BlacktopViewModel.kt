@@ -33,7 +33,18 @@ data class GameSummary(
     val garageOpen: Boolean = false,
     val radioFreq: String = "66.6 FM",
     val radioStation: String = "KRVN Dead Air",
-    val radioOn: Boolean = true
+    val radioOn: Boolean = true,
+    val activePassenger: String = "",
+    val passengerDest: String = "",
+    val passengerHostile: Boolean = false,
+    val hitchCount: Int = 0,
+    val hitchBanish: Int = 0,
+    val engineHealth: Int = 100,
+    val faultCount: Int = 0,
+    val primaryFault: String = "All Systems Nominal",
+    val highBeamsOn: Boolean = false,
+    val markersFound: Int = 0,
+    val markersTotal: Int = 8
 )
 
 data class BlacktopUiState(
@@ -121,7 +132,18 @@ class BlacktopViewModel(
                         garageOpen = obj.optBoolean("garageOpen", false),
                         radioFreq = obj.optString("radioFreq", "66.6 FM"),
                         radioStation = obj.optString("radioStation", "KRVN Dead Air"),
-                        radioOn = obj.optBoolean("radioOn", true)
+                        radioOn = obj.optBoolean("radioOn", true),
+                        activePassenger = obj.optString("activePassenger", ""),
+                        passengerDest = obj.optString("passengerDest", ""),
+                        passengerHostile = obj.optBoolean("passengerHostile", false),
+                        hitchCount = obj.optInt("hitchCount", 0),
+                        hitchBanish = obj.optInt("hitchBanish", 0),
+                        engineHealth = obj.optInt("engineHealth", 100),
+                        faultCount = obj.optInt("faultCount", 0),
+                        primaryFault = obj.optString("primaryFault", "All Systems Nominal"),
+                        highBeamsOn = obj.optBoolean("highBeamsOn", false),
+                        markersFound = obj.optInt("markersFound", 0),
+                        markersTotal = obj.optInt("markersTotal", 8)
                     )
                 )
             }
