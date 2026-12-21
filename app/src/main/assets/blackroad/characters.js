@@ -4,7 +4,14 @@ const Characters = (() => {
   const T = THREE, {sin, cos, abs, sqrt, PI} = Math;
   const sides = [-1, 1], tau = 2 * PI;
   const cloth = new T.MeshStandardMaterial({vertexColors:true, roughness:.84});
-  const hide = new T.MeshStandardMaterial({vertexColors:true, roughness:.53});
+  const hide = new T.MeshPhysicalMaterial({vertexColors:true, roughness:.46,
+    clearcoat:.32, clearcoatRoughness:.24});
+  const complexion = new T.MeshStandardMaterial({vertexColors:true,roughness:.58});
+  const cornea = new T.MeshPhysicalMaterial({vertexColors:true,roughness:.31,
+    clearcoat:.65,clearcoatRoughness:.12});
+  function wind(time) {
+    return -3+1.7*sin(time*.79)+.6*sin(time*2.1);
+  }
   const brass = new T.MeshStandardMaterial({vertexColors:true, metalness:.64, roughness:.34});
   const light = new T.MeshBasicMaterial({vertexColors:true});
   const gold = '#e1aa58', thread = '#c48851', ink = '#21171c';
@@ -174,8 +181,8 @@ const Characters = (() => {
       const x=(i-5)*.0054,y=mouth(x);
       return [x,y,front(x,y)+.001+.003*cos(x/.054*PI)];
     }),.0007,5);
-    face.mesh(head);
-    detail.mesh(eyes,hide);
+    face.mesh(head,complexion);
+    detail.mesh(eyes,cornea);
     return eyes;
   }
 
@@ -414,9 +421,12 @@ const Characters = (() => {
       head.rotation.set(-lean*.82+.022*cos(time*1.3),.1*stride+.09*sin(time*.89)+.26*reach,-body.rotation.z*.55);
       const blink=1-Math.max(0,1-abs(time%4.1-3.23)/.106);
       eyes.scale.y=Math.max(.055,blink);
+      // Project the crosswind into the character's local frame. Hair lags the scarf.
+      const gust=wind(time)*cos(root.rotation.y);
+      const trailing=wind(time-.13)*cos(root.rotation.y);
       ponytail.rotation.set(.18+.045*breath+move*(.18*cos(phase*2-.3)+.2)+run*.26,
-        .095*sin(time*1.6),-.18-.17*stride);
-      scarf.rotation.set(.09+.06*breath+move*(.17+.12*cos(phase*2))+.24*run,0,.06*cos(time*2)+.14*stride);
+        .095*sin(time*1.6),-.18-.17*stride+.038*trailing);
+      scarf.rotation.set(.09+.06*breath+move*(.17+.12*cos(phase*2))+.24*run,0,.06*cos(time*2)+.14*stride+.058*gust);
       let lowest=1;
       for (let i=0;i<2;i++) {
         const s=sides[i], ph=phase+i*PI, swing=sin(ph), lift=Math.max(0,-cos(ph-.43));
@@ -712,7 +722,7 @@ const Characters = (() => {
       const root=new T.Group(), body=new Part(), accents=new Part();
       if (kind===0) hound(body,accents,color);
       else wraith(body,accents,kind,color);
-      const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.61,
+      const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.47,
         emissive:color,emissiveIntensity:.043});
       body.mesh(root,material);
       accents.mesh(root,light);
@@ -721,5 +731,5 @@ const Characters = (() => {
     parent.add(model);
   }
 
-  return {player, hitchhiker, shadow, spirit};
+  return {wind, player, hitchhiker, shadow, spirit};
 })();
