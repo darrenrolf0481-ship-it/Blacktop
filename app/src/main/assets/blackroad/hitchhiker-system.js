@@ -452,6 +452,13 @@
     }
     disposeRoadside(entry);
     roadsideList = roadsideList.filter(function (h) { return h !== entry; });
+    if (s.drive && typeof window.__triggerBackseatEvent === 'function') {
+      setTimeout(function () {
+        if (s.drive && !title && !paused && !window.__garageActive) {
+          window.__triggerBackseatEvent();
+        }
+      }, 3400);
+    }
   }
 
   function completeDropOff() {

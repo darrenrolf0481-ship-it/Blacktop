@@ -169,6 +169,13 @@
     return false;
   }
 
+  function triggerBackseatEvent() {
+    if (typeof window.__triggerBackseatEvent === 'function') {
+      return !!window.__triggerBackseatEvent();
+    }
+    return false;
+  }
+
   function getSummary() {
     var summary = {
       level: 1,
@@ -292,6 +299,7 @@
     summonHitchhiker: summonHitchhiker,
     openDiagnostics: openDiagnostics,
     toggleHighBeams: toggleHighBeams,
+    triggerBackseatEvent: triggerBackseatEvent,
     getSummary: getSummary,
     resetProgress: resetProgress
   };

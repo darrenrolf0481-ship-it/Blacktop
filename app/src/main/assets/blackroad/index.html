@@ -560,6 +560,71 @@ button.gold:hover{background:linear-gradient(100deg,#ffe1b0,#ffc27a);color:#1a13
 @media(max-height:520px){
  #beam-btn{top:calc(3.4% + 174px);font-size:7px;padding:4px 8px}
 }
+/* Supernatural Back-Seat Passenger Event: Frost Vignette, Rearview Mirror HUD & Spatial Whispers */
+#bs-frost{
+ position:fixed;inset:0;pointer-events:none;opacity:0;z-index:2;
+ transition:opacity .45s ease;
+ background:radial-gradient(ellipse at 50% 48%,transparent 48%,rgba(125,225,255,.14) 80%,rgba(145,230,255,.36) 100%);
+ box-shadow:inset 0 0 75px var(--bs-col,rgba(125,252,255,.45));
+}
+#bs-mirror{
+ position:absolute;left:50%;top:calc(3.4% + 44px);transform:translate(-50%,-18px);
+ width:min(86vw,306px);z-index:6;pointer-events:none;opacity:0;visibility:hidden;
+ display:flex;flex-direction:column;gap:6px;
+ transition:opacity .32s ease,transform .32s ease,visibility .32s;
+}
+#bs-mirror.open{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0)}
+.bs-bezel{
+ border-radius:16px 16px 20px 20px;overflow:hidden;
+ background:linear-gradient(180deg,rgba(16,22,38,.96),rgba(6,10,20,.98));
+ border:1.5px solid rgba(155,225,255,.42);
+ box-shadow:0 14px 40px rgba(0,0,0,.78),0 0 22px rgba(125,252,255,.18),inset 0 1px 0 rgba(255,255,255,.14);
+}
+#bs-mirror.hostile .bs-bezel{
+ border-color:rgba(255,75,106,.75);
+ box-shadow:0 14px 40px rgba(0,0,0,.82),0 0 26px rgba(255,75,106,.32);
+}
+.bs-mhead{
+ display:flex;align-items:center;justify-content:space-between;gap:6px;
+ padding:5px 10px;background:rgba(8,13,26,.92);border-bottom:1px solid rgba(125,252,255,.14);
+ font:700 8px/1 var(--mono);letter-spacing:1.3px;color:#d6ecff;
+}
+#bs-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.bs-ear{color:#687b9c;font-weight:900;flex-shrink:0;transition:color .2s,text-shadow .2s}
+.bs-ear.hot{color:#7dfcff;text-shadow:0 0 8px #7dfcff}
+#bs-mirror.hostile .bs-ear.hot{color:#ff5b73;text-shadow:0 0 8px #ff4b6a}
+#bs-canvas{display:block;width:100%;height:74px}
+.bs-acts{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:5px}
+.bs-acts button{
+ min-height:42px;padding:8px 4px;font-size:8.5px;letter-spacing:1px;text-align:center;
+ border-radius:9px;background:rgba(10,16,32,.86);border-color:rgba(155,220,255,.28);color:#e4f6ff;
+}
+.bs-acts button.danger{
+ background:rgba(255,65,85,.24);border-color:rgba(255,95,110,.72);color:#ffd8dc;
+}
+#bs-sub{
+ position:absolute;left:50%;top:calc(3.4% + 196px);transform:translate(-50%,-8px);
+ max-width:min(88vw,440px);padding:8px 14px;border-radius:10px;
+ background:rgba(7,11,24,.9);border:1px solid rgba(125,252,255,.35);
+ backdrop-filter:blur(10px);box-shadow:0 12px 32px rgba(0,0,0,.62);
+ pointer-events:none;opacity:0;transition:opacity .32s,transform .32s;text-align:center;z-index:5;
+}
+#bs-sub.show{opacity:1;transform:translate(-50%,0)}
+#bs-sub b{display:block;font:700 8px/1.2 var(--mono);letter-spacing:1.7px;margin-bottom:3px}
+#bs-sub span{display:block;font:600 12px/1.4 "Trebuchet MS",Arial,sans-serif;color:#eef7ff}
+@media(pointer:coarse),(max-width:850px){
+ #bs-mirror{top:calc(3.4% + 42px);width:min(76vw,268px)}
+ #bs-canvas{height:64px}
+ .bs-acts button{min-height:40px;font-size:7.5px;letter-spacing:.7px}
+ #bs-sub{top:auto;bottom:calc(5% + 214px);padding:7px 11px}
+ #bs-sub span{font-size:11px}
+}
+@media(max-height:520px){
+ #bs-mirror{top:4%;width:min(54vw,256px)}
+ #bs-canvas{height:52px}
+ .bs-acts button{min-height:36px;font-size:7px}
+ #bs-sub{top:auto;bottom:18%}
+}
 </style>
 <canvas id=view></canvas><div id=shade></div><div id=flash></div><div id=speed></div>
 <div id=hud><div id=brand>BLACKTOP<small>THE DEVIL’S HIGHWAY</small><div id=case></div></div>
@@ -583,4 +648,5 @@ button.gold:hover{background:linear-gradient(100deg,#ffe1b0,#ffc27a);color:#1a13
 <script src=spectral-trails.js></script>
 <script src=volumetric-fog.js></script>
 <script src=radio-visualizer.js></script>
+<script src=backseat-passenger.js></script>
 </html>
